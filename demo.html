@@ -14,15 +14,15 @@
 
   <!-- MAIN HEADER -->
   <header class="main-head">
-    <h1>Williams-like <em>Expression</em>.</h1>
+    <h1>Easy interface for motion</em>.</h1>
     <p class="tag">One precomputed curve engine handling physical momentum, squash &amp; stretch, accessibility, and rendering tier graceful degradation.</p>
   </header>
 
-  <!-- DECLARATIVE -->
+  <!-- 1. DECLARATIVE (HERO) -->
   <section id="declare-sec">
     <header>
-      <h2 class="sec-title">Declarative <em>: attributes + one register()</em></h2>
-      <p class="sec-desc">Add data-wl attributes to markup, call register() once. No per-element JavaScript.</p>
+      <h2 class="sec-title">1. Declarative <em>&mdash; attributes + one register()</em></h2>
+      <p class="sec-desc">The intended path. Add data-wl attributes to markup, call register() once. No per-element JavaScript.</p>
     </header>
 
     <div class="activate">
@@ -31,18 +31,68 @@
       <b>register</b>();
     </div>
 
-    <div class="declare" id="declare"></div>
+    <div class="declare" id="declare">
+
+      <div class="demo">
+        <div class="cap"><span class="rung">Rung 1 · motion</span><span class="on">on: load</span></div>
+        <div class="out"><div class="box" data-wl="rise" data-wl-on="load">rise</div></div>
+        <code></code>
+      </div>
+
+      <div class="demo">
+        <div class="cap"><span class="rung">Rung 2 · + feel</span><span class="on">on: load</span></div>
+        <div class="out"><div class="box deform" data-wl="pop" data-wl-feel="jelly" data-wl-on="load">pop</div></div>
+        <code></code>
+      </div>
+
+      <div class="demo">
+        <div class="cap"><span class="rung">Rung 3 · + tune</span><span class="on">on: load</span></div>
+        <div class="out"><div class="box deform" data-wl="drop" data-wl-feel="toon" data-wl-tune="distance: 60px" data-wl-on="load">drop</div></div>
+        <code></code>
+      </div>
+
+      <div class="demo interactive">
+        <div class="cap"><span class="rung">Trigger · click</span><span class="on">on: click</span></div>
+        <div class="out"><div class="box ink" data-wl="fall" data-wl-feel="snap" data-wl-on="click">click</div></div>
+        <code></code>
+      </div>
+
+      <div class="demo interactive">
+        <div class="cap"><span class="rung">Trigger · hover</span><span class="on">on: hover</span></div>
+        <div class="out"><div class="box" data-wl="slide-left" data-wl-on="hover">hover</div></div>
+        <code></code>
+      </div>
+
+      <div class="demo wide">
+        <div class="cap"><span class="rung">Choreography · stagger</span><span class="on">on: enter</span></div>
+        <div class="out" data-wl-stagger="each: 55ms; from: center">
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+          <div class="sq" data-wl="rise"></div>
+        </div>
+        <code>&lt;div <span class="a">data-wl-stagger</span>="<span class="v">each: 55ms; from: center</span>"&gt;
+  &lt;div <span class="a">data-wl</span>="<span class="v">rise</span>"&gt;&lt;/div&gt;  <span style="color:var(--ink-3)">× 9</span>
+&lt;/div&gt;</code>
+      </div>
+
+    </div>
 
     <div class="bar" style="border-top:none;">
       <button id="replay-declare">Replay Entrances</button>
-      <span class="tag" style="margin-left:auto;text-transform:none;">click / hover cells are interactive, give them a try</span>
+      <span class="tag" style="margin-left:auto;text-transform:none;">click / hover cells are interactive &mdash; try them</span>
     </div>
   </section>
 
-  <!-- CONFIGURATOR & STAGE -->
+  <!-- 2. CONFIGURATOR & STAGE -->
   <section id="config">
     <header>
-      <h2 class="sec-title">The Physics Bench <em>: what a feel is made of</em></h2>
+      <h2 class="sec-title">2. Physics Bench</h2>
       <p class="sec-desc">Dial the curve in live, then copy the one-line data-wl-tune it resolves to. Anticipation, overshoot, weight, volume-preserving squash &amp; stretch, and settle: follow-through vs spring.</p>
     </header>
 
@@ -76,7 +126,7 @@
         <div class="console" style="border:none;">
           <div class="ctrl">
             <label for="weight">Weight <output id="o-weight">0.35</output></label>
-            <p class="hint">Reluctance to start moving — and to stop.</p>
+            <p class="hint">Reluctance to start moving and to stop.</p>
             <input id="weight" type="range" min="0" max="1" step="0.01" value="0.35">
           </div>
           <div class="ctrl">
@@ -124,11 +174,11 @@
     </div>
   </section>
 
-  <!-- REDUCED MOTION -->
+  <!-- 2. REDUCED MOTION -->
   <section id="accessibility">
     <header>
-      <h2 class="sec-title">Reduced Motion (Accessibility)</h2>
-      <p class="sec-desc">Motion degradation, not a kill switch. Stagger and intent are preserved without vestibular triggers.</p>
+      <h2 class="sec-title">3. Reduced Motion (Accessibility)</h2>
+      <p class="sec-desc">A degradation, not a kill switch. Stagger and intent are preserved without vestibular triggers.</p>
     </header>
 
     <div class="bar">
@@ -152,10 +202,10 @@
     </div>
   </section>
 
-  <!-- RENDERING TIERS -->
+  <!-- 3. RENDERING TIERS -->
   <section id="performance" style="border-bottom:none;">
     <header>
-      <h2 class="sec-title">Rendering Tiers (Performance)</h2>
+      <h2 class="sec-title">4. Rendering Tiers (Performance)</h2>
       <p class="sec-desc">Test how the library falls back through rendering strategies under load.</p>
     </header>
 
@@ -208,14 +258,14 @@ const $ = id => document.getElementById(id);
 const reduceMedia = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* =========================================================================
-   DECLARATIVE (HERO) — pure attributes, activated by register()
+   1. DECLARATIVE (HERO) — pure attributes, activated by register()
    The whole section is markup + a single register() call. Nothing here passes
    options to play(); every element animates from its own data-wl-* attributes.
    ========================================================================= */
 const declareRoot = $('declare');
-const autoEls = [], staggerEls = [];
 
 // exact data-wl markup for a live element, shown verbatim (attributes only).
+// Generated from the real node so the displayed code can't drift from the markup.
 const markup = el => {
   const tag = el.tagName.toLowerCase();
   const attrs = [...el.attributes]
@@ -226,72 +276,27 @@ const markup = el => {
   return `&lt;${tag}${attrs}&gt;${inner}&lt;/${tag}&gt;`;
 };
 
-function makeCard({ rung, on, motion, feel, tune, label, cls }) {
-  const card = document.createElement('div');
-  card.className = 'demo' + (on === 'click' || on === 'hover' ? ' interactive' : '');
-  const box = document.createElement('div');
-  box.className = 'box' + (cls ? ' ' + cls : '');
-  box.textContent = label;
-  box.setAttribute('data-wl', motion);
-  if (feel) box.setAttribute('data-wl-feel', feel);
-  if (tune) box.setAttribute('data-wl-tune', tune);
-  box.setAttribute('data-wl-on', on);
+// Echo each tile's real attributes into its <code> block (the stagger card's
+// snippet is authored inline). The markup is static HTML above — this only
+// mirrors it, so view-source shows exactly what a developer would copy.
+declareRoot.querySelectorAll('.demo:not(.wide)').forEach(card => {
+  const box = card.querySelector('.box[data-wl]');
+  const code = card.querySelector('code');
+  if (box && code) code.innerHTML = markup(box);
+});
 
-  card.innerHTML =
-    `<div class="cap"><span class="rung">${rung}</span><span class="on">on: ${on}</span></div>` +
-    `<div class="out"></div>`;
-  card.querySelector('.out').appendChild(box);
-  const code = document.createElement('code');
-  code.innerHTML = markup(box);
-  card.appendChild(code);
-  declareRoot.appendChild(card);
-
-  if (on === 'load' || on === 'enter') autoEls.push(box);
-  // click/hover cards replay themselves via their own listener (register wires it)
-  return box;
-}
-
-[
-  { rung: 'Rung 1 · motion',        on: 'load',  motion: 'rise',        label: 'rise' },
-  { rung: 'Rung 2 · + feel',        on: 'load',  motion: 'pop',  feel: 'jelly', label: 'pop',  cls: 'deform' },
-  { rung: 'Rung 3 · + tune',        on: 'load',  motion: 'drop', feel: 'toon', tune: 'distance: 60px', label: 'drop', cls: 'deform' },
-  { rung: 'Trigger · click',        on: 'click', motion: 'fall', feel: 'snap', label: 'click', cls: 'ink' },
-  { rung: 'Trigger · hover',        on: 'hover', motion: 'slide-left',   label: 'hover' },
-].forEach(makeCard);
-
-// Choreography: one parent, declarative stagger, no per-child JS.
-(() => {
-  const card = document.createElement('div');
-  card.className = 'demo wide';
-  const group = document.createElement('div');
-  group.setAttribute('data-wl-stagger', 'each: 55ms; from: center');
-  group.className = 'out';
-  for (let i = 0; i < 9; i++) {
-    const sq = document.createElement('div');
-    sq.className = 'sq';
-    sq.setAttribute('data-wl', 'rise');
-    group.appendChild(sq);
-  }
-  card.innerHTML = `<div class="cap"><span class="rung">Choreography · stagger</span><span class="on">on: enter</span></div>`;
-  card.appendChild(group);
-  const code = document.createElement('code');
-  code.innerHTML =
-    `&lt;div <span class="a">data-wl-stagger</span>="<span class="v">each: 55ms; from: center</span>"&gt;\n` +
-    `  &lt;div <span class="a">data-wl</span>="<span class="v">rise</span>"&gt;&lt;/div&gt;  <span style="color:var(--ink-3)">× 9</span>\n` +
-    `&lt;/div&gt;`;
-  card.appendChild(code);
-  declareRoot.appendChild(card);
-  staggerEls.push(group);
-})();
-
-// The single call that turns all of the above into motion. Scoped to this
+// The single call that turns the section's markup into motion. Scoped to this
 // section so the physics bench below stays under manual control.
 register(declareRoot);
 
+// Replay re-fires the auto-triggered cells (load/enter) and the stagger group;
+// click/hover cells replay through their own listeners.
+const autoEls = [...declareRoot.querySelectorAll('.box[data-wl-on="load"], .box[data-wl-on="enter"]')];
+const staggerEls = [...declareRoot.querySelectorAll('[data-wl-stagger]')];
 $('replay-declare').onclick = () => [...autoEls, ...staggerEls].forEach(trigger);
 
 /* =========================================================================
-   CONFIGURATOR & STAGE (Bench & Squash)
+   2. CONFIGURATOR & STAGE (Bench & Squash)
    ========================================================================= */
 const specs = [...document.querySelectorAll('.spec')];
 const X = t => t * 560;
@@ -459,7 +464,7 @@ $('copy-feels').onclick = async (e) => {
 
 
 /* =========================================================================
-   REDUCED MOTION (Accessibility)
+   2. REDUCED MOTION (Accessibility)
    ========================================================================= */
 const FULL_CFG = { weight: .4, overshoot: .3, anticipate: .12, distance: 28, squash: 0 };
 const CALM_CFG = { weight: .25, overshoot: 0, anticipate: 0, distance: 4, duration: 260, squash: 0 };
@@ -519,7 +524,7 @@ $('sim-reduced').onclick = e => {
 
 
 /* =========================================================================
-   RENDERING TIERS (Performance)
+   3. RENDERING TIERS (Performance)
    ========================================================================= */
 let jsMs = 0;
 const origRaf = window.requestAnimationFrame;

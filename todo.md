@@ -6,20 +6,16 @@ Expounded on in #nice-to-have-experimental, some way to positionally transform a
 ## Important Features
 Secondary motion, the ability to designate a child div as an inheritor of motion, and have it follow the parent div's curve on a delay. 
 
-Secondary action, the ability to designate sibling divs as being effected by another's motion, for example, a falling column in a row of 3 would cause the others to bounce with a smaller curve. Could decay based on distance, derived from number of elements between specified items.
+Secondary action, the ability to designate sibling divs as being effected by another's motion, for example, a falling column in a row of 3 would cause the others to bounce with a smaller curve. Could decay based on distance, derived from number of elements between specified items. It may be better to manually designate with "data-effected-by ="#id"
 
-Sequential arcs, the ability to allow motion to naturally resolve. For example, a bouncing ball would not bounce a single time
+Sequential arcs, the ability to allow motion to naturally resolve. For example, a bouncing ball would not bounce a single time. This could recycle the decay idea previously mentioned.
 
 Exit animations, via providing a .reverse(el) method that simply takes the cached transform sequence or easing string, swaps the start/end positions, and plays the timing array backward.
 
 ## Nice to have/ Experimental
-Something resembling a timeline. Maybe by nesting divs with instructions, a dynamically created "Actor" div could be inserted into each child element after the parent's animation resolves, triggering its animation in order. (This idea needs refinement, nested divs sound clumsy)
+Something resembling a timeline. We could pass a 2d array of coordinates into a data attribute
 
 Position marker divs. Allowing "actor divs" to interpolate between points. This solves a visual issue with squash and stretch, stretching in place looks awkward, positional transformation is necessary
-
-Authored stagger patterns, add a few simple math modifiers to the stagger configuration. Examples:
-Center-out: Calculate the middle index of the array, and base the delay on the absolute distance from the center.
-Randomized: Multiply the stagger by Math.random() to make elements "pop" in chaotically.
 
 Multi-property interpolation (color, border-radius, etc.), or applying the physical curve to non-transform properties. Right now, we feed the element translate3d or scale. We could just as easily feed it rgba(0,0,0,0) to rgba(255,100,50,1) or border-radius: 50% to border-radius: 0%. Animating a border-radius from 50% (a circle) to 0% (a square) using a spring curve makes the shape "wobble" into its final form. It adds an entirely new dimension of morphological animation without touching the core engine.
 
