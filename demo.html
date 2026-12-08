@@ -14,7 +14,7 @@
 
   <!-- MAIN HEADER -->
   <header class="main-head">
-    <h1>Easy interface for motion</em>.</h1>
+    <h1>Easy interface for <em>motion</em>.</h1>
     <p class="tag">One precomputed curve engine handling physical momentum, squash &amp; stretch, accessibility, and rendering tier graceful degradation.</p>
   </header>
 
@@ -203,7 +203,7 @@
   </section>
 
   <!-- 3. RENDERING TIERS -->
-  <section id="performance" style="border-bottom:none;">
+  <section id="performance">
     <header>
       <h2 class="sec-title">4. Rendering Tiers (Performance)</h2>
       <p class="sec-desc">Test how the library falls back through rendering strategies under load.</p>
@@ -245,6 +245,98 @@
     <div id="field"></div>
   </section>
 
+  <!-- 5. POSITIONAL PATHS & WAYPOINTS -->
+  <section id="paths">
+    <header>
+      <h2 class="sec-title">5. Positional Paths <em>&mdash; travel between authored points</em></h2>
+      <p class="sec-desc">One curve drives arc-length along a polyline instead of an in-place transform. Squash finally has somewhere to go — the roadmap's fix for stretch reading wrong when a shape deforms without actually moving. Also covers entrances from off-screen.</p>
+    </header>
+
+    <div class="bar">
+      <button id="p-waypts" aria-pressed="true">Trace waypoints</button>
+      <button id="p-edge" aria-pressed="false">Fly in from edge</button>
+      <button id="p-replay">Replay</button>
+      <span class="tag" style="margin-left:auto;text-transform:none;">the actor rides <b style="color:var(--ink)">data-wl-path</b></span>
+    </div>
+
+    <div class="lab">
+      <div class="rig path-rig" id="path-rig">
+        <svg class="wp" id="wp" aria-hidden="true"></svg>
+        <div class="actor" id="path-actor">arc</div>
+      </div>
+      <div class="cap-row"><span id="path-decl">data-wl-path="…"</span><span>points <b id="path-n">—</b></span></div>
+    </div>
+  </section>
+
+  <!-- 6. OVERLAPPING & SECONDARY ACTION -->
+  <section id="choreo">
+    <header>
+      <h2 class="sec-title">6. Overlapping &amp; Secondary Action</h2>
+      <p class="sec-desc">Two ways motion spreads. A follower inherits its lead's curve on a delay (overlapping action). A bystander reacts to a neighbour it named, damped by how many elements sit between them (secondary action).</p>
+    </header>
+
+    <div class="bar">
+      <button id="c-leader">Follow the leader</button>
+      <button id="c-drop">Drop the middle column</button>
+      <span class="tag" style="margin-left:auto;text-transform:none;"><b style="color:var(--ink)">data-wl-follow</b> · <b style="color:var(--ink)">data-wl-affected-by</b></span>
+    </div>
+
+    <div class="lab two-up">
+      <div class="lab" style="border:none;">
+        <div class="rig leader" id="leader">
+          <div class="link lead" id="leader-lead"
+               data-wl="slide-left" data-wl-feel="toon" data-wl-tune="distance: 120px; duration: 620; squash: 0">
+            <span class="link" data-wl-follow="delay: 70ms"></span>
+            <span class="link" data-wl-follow="delay: 70ms"></span>
+            <span class="link" data-wl-follow="delay: 70ms"></span>
+            <span class="link" data-wl-follow="delay: 70ms"></span>
+          </div>
+        </div>
+        <div class="cap-row"><span>overlapping action</span><span>lead + <b>4</b> followers</span></div>
+      </div>
+
+      <div class="lab" style="border:none;">
+        <div class="rig reactrow" id="reactrow">
+          <div class="col-el" id="rk0" data-wl="rise" data-wl-affected-by="#rk-src" data-wl-react="falloff: 0.5"><span class="tagn">gap 1</span></div>
+          <div class="col-el" data-wl="rise" data-wl-affected-by="#rk-src" data-wl-react="falloff: 0.5"><span class="tagn">gap ·</span></div>
+          <div class="col-el src" id="rk-src" data-wl="drop" data-wl-feel="toon" data-wl-tune="distance: 60px; squash: 0.28; floor: on"><span class="tagn">source</span></div>
+          <div class="col-el" data-wl="rise" data-wl-affected-by="#rk-src" data-wl-react="falloff: 0.5"><span class="tagn">gap ·</span></div>
+          <div class="col-el" id="rk4" data-wl="rise" data-wl-affected-by="#rk-src" data-wl-react="falloff: 0.5"><span class="tagn">gap 2</span></div>
+        </div>
+        <div class="cap-row"><span>secondary action</span><span>reaction decays with distance</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. MULTI-PROPERTY & SQUIGGLEVISION -->
+  <section id="morph">
+    <header>
+      <h2 class="sec-title">7. Multi-property &amp; Squigglevision</h2>
+      <p class="sec-desc">The same physical curve can drive any interpolable property, not just transforms — so a border-radius springs from circle to square and a colour overshoots on the way. Squigglevision is a CSS-side boil layered on top: animated turbulence, zero per-frame JS.</p>
+    </header>
+
+    <div class="bar">
+      <button id="m-play">Morph in</button>
+      <button id="m-reverse">Reverse (exit)</button>
+      <button id="m-squiggle" class="btn-calm" aria-pressed="false">Squigglevision: Off</button>
+      <span class="tag" style="margin-left:auto;text-transform:none;">exit is <b style="color:var(--ink)">reverse()</b> of the last play</span>
+    </div>
+
+    <div class="lab">
+      <div class="rig morph-rig">
+        <div class="cell">
+          <div class="blob" id="blob"></div>
+          <span class="morph-lbl">border-radius + colour</span>
+        </div>
+        <div class="cell">
+          <div class="wire sq-target" id="wire"></div>
+          <span class="morph-lbl">squiggle boil</span>
+        </div>
+      </div>
+      <div class="cap-row"><span id="morph-decl">data-wl-props="border-radius: 50% &gt; 0%; …"</span><span id="morph-state">idle</span></div>
+    </div>
+  </section>
+
   <footer>
     Nothing on this page relies on CSS to become visible. The from-state exists only inside the animation.<br>
     A failed script or suppressed animation leaves all content readable immediately.
@@ -252,7 +344,7 @@
 </div>
 
 <script type="module">
-import williamslike, { curve, play as runAnimation, register, trigger, forceTier, tracks, generateSquashAndStretchCSS, getFeel, exportFeels } from './williamslike.js';
+import williamslike, { curve, play as runAnimation, register, trigger, forceTier, tracks, generateSquashAndStretchCSS, getFeel, exportFeels, reverse, sequence, generateSquiggleCSS, refreshChoreography } from './williamslike.js';
 
 const $ = id => document.getElementById(id);
 const reduceMedia = matchMedia('(prefers-reduced-motion: reduce)');
@@ -638,6 +730,107 @@ $('loop-tiers').onclick = e => {
 
 
 /* =========================================================================
+   5. POSITIONAL PATHS & WAYPOINTS
+   The actor rides a waypoint list via play(el, { path }). Points are computed
+   from the rig's measured size so the drawn markers and the motion agree.
+   ========================================================================= */
+const pathRig = $('path-rig'), pathActor = $('path-actor'), wp = $('wp');
+let pathMode = 'waypts';
+const A = 22; // half the actor, to center it on a marker
+
+// Center points for each mode, as fractions of the measured rig.
+function pathPoints(mode, W, H) {
+  if (mode === 'edge') return [[-60, -50], [W * 0.34, H * 0.30], [W * 0.5, H * 0.52]];
+  return [[W * 0.07, H * 0.5], [W * 0.30, H * 0.18], [W * 0.5, H * 0.66],
+          [W * 0.70, H * 0.20], [W * 0.93, H * 0.5]];
+}
+
+function drawWaypoints(centers, W, H) {
+  wp.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const d = centers.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const dots = centers.map((p, i) => {
+    const term = i === 0 || i === centers.length - 1;
+    return `<circle class="mk${term ? ' term' : ''}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${term ? 5 : 3.5}"/>` +
+           `<text x="${(p[0] + 8).toFixed(1)}" y="${(p[1] - 7).toFixed(1)}">${i === 0 ? 'start' : i === centers.length - 1 ? 'end' : i}</text>`;
+  }).join('');
+  wp.innerHTML = `<path class="trace" d="${d}"/>${dots}`;
+}
+
+function playPath() {
+  const W = pathRig.clientWidth, H = pathRig.clientHeight;
+  const centers = pathPoints(pathMode, W, H);
+  drawWaypoints(centers, W, H);
+  const path = centers.map(([x, y]) => [x - A, y - A]);   // top-left offsets for the box
+
+  $('path-n').textContent = centers.length;
+  $('path-decl').innerHTML = `<b>data-wl-path</b>="${centers.map(p => `${Math.round(p[0])},${Math.round(p[1])}`).join('; ')}"`;
+
+  runAnimation(pathActor, {
+    path,
+    weight: 0.6, overshoot: 0.14, squash: 0.22, duration: 1150,
+    fade: pathMode === 'edge' ? 'in' : false,
+  });
+}
+
+$('p-waypts').onclick = () => { pathMode = 'waypts'; $('p-waypts').setAttribute('aria-pressed', 'true'); $('p-edge').setAttribute('aria-pressed', 'false'); playPath(); };
+$('p-edge').onclick   = () => { pathMode = 'edge';   $('p-edge').setAttribute('aria-pressed', 'true'); $('p-waypts').setAttribute('aria-pressed', 'false'); playPath(); };
+$('p-replay').onclick = playPath;
+addEventListener('resize', () => {
+  const W = pathRig.clientWidth, H = pathRig.clientHeight;
+  drawWaypoints(pathPoints(pathMode, W, H), W, H);
+});
+
+
+/* =========================================================================
+   6. OVERLAPPING (leader) & SECONDARY ACTION (react row)
+   Both sides are declarative. The leader's links are data-wl-follow children of
+   the lead: playing the lead plays each link's lag behind it. The react row's
+   bystanders name their source with data-wl-affected-by. register() wires both.
+   ========================================================================= */
+register($('choreo'));   // wires the leader lead + #rk-src (on enter) and indexes bystanders
+
+const followLeader = () => runAnimation($('leader-lead'));   // followers ripple from the lead
+$('c-leader').onclick = followLeader;
+$('c-drop').onclick = () => runAnimation($('rk-src'));   // its reaction ripples via choreography
+
+
+/* =========================================================================
+   7. MULTI-PROPERTY MORPH + SQUIGGLEVISION
+   ========================================================================= */
+const MORPH_PROPS = {
+  'border-radius':    ['50%', '0%'],
+  'background-color': ['rgb(43,38,216)', 'rgb(232,72,47)'],
+};
+const blob = $('blob');
+let morphed = false;
+
+function playMorph() {
+  runAnimation(blob, {
+    motion: 'pop', props: MORPH_PROPS,
+    weight: 0.5, overshoot: 0.34, squash: 0, duration: 720, fade: false,
+  });
+  morphed = true;
+  $('morph-state').textContent = 'circle → square';
+}
+$('m-play').onclick = playMorph;
+$('m-reverse').onclick = () => {
+  if (!morphed) return playMorph();
+  reverse(blob);                       // swaps the props back — the exit of the last play
+  morphed = false;
+  $('morph-state').textContent = 'square → circle (reverse)';
+};
+
+// Squigglevision: inject the CSS-side boil once, toggle the class on the wire.
+const squiggle = generateSquiggleCSS({ id: 'demo-sq', amount: 2.4, frequency: 0.02, seeds: 3, fps: 7 });
+squiggle.install(document);
+$('m-squiggle').onclick = e => {
+  const on = $('wire').classList.toggle(squiggle.className);
+  e.currentTarget.setAttribute('aria-pressed', String(on));
+  e.currentTarget.textContent = on ? 'Squigglevision: On' : 'Squigglevision: Off';
+};
+
+
+/* =========================================================================
    INITIALIZATION
    ========================================================================= */
 renderScope(); 
@@ -647,6 +840,9 @@ setTimeout(() => {
   playStage();
   playReducedSection();
   playTiersSwarm();
+  playPath();
+  followLeader();
+  playMorph();
 }, 220);
 
 </script>
