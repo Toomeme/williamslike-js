@@ -1,4 +1,4 @@
-[![License: MIT](https://shields.io)](https://opensource.org)
+[![GitHub license](https://shields.io)](https://github.com)
 # williamslike.js
 
 **Character animation for the web, from one physical curve.**
