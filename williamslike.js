@@ -92,9 +92,10 @@ function rampN(u, n) {
  * @param {number} config.stretch - Stretch multiplier scaling with normalized speed.
  * @param {number} config.squash - Deformation amount applied when the position exceeds the target.
  * @param {string|number} config.settle - Oscillation limit. 'spring' allows infinite oscillation, 'single' locks after one crest.
- * @param {boolean|number} config.floor - Treat the target as a surface. Overshoot past it is
- *   reflected back as a rebound (true = all of it, 0..1 = that fraction), and squash fires
- *   at each contact instead of for as long as the curve is past the target.
+ * @param {boolean|number} config.floor - Treat the target as a surface. Arriving at it is a
+ *   collision: velocity flips, scaled by restitution (true = 1, 0..1 = that fraction), and
+ *   squash fires at each contact. `settle` then counts rebounds ('single' = one, 'spring' =
+ *   until the bounce dies out) before the element lands and stays down.
  * @returns {Object} Precalculated points, deformation points, and total duration in seconds.
  */
 export function simulate({
@@ -135,6 +136,16 @@ export function simulate({
   let cEff = c, passedTarget = false, extrema = 0, locked = false;
   const pts = [[0, 0, 0]];
 
+  // Floor: the surface is a real collision inside the integrator, not a mirror applied
+  // afterwards. On contact the velocity flips and is scaled by restitution, so every
+  // return trip is the spring pulling the element back into the floor at speed.
+  // `settle` counts rebounds here: 'single' = one rebound, then the next contact lands
+  // dead; 'spring' = keep bouncing until the rebound is negligible.
+  const e = floorOf(floor);
+  const rebounds = settle === 'spring' ? Infinity : lockAfter;
+  const hits = [];
+  let maxV = 0, landed = false, lastContact = 0;
+
   while (t < 6) {
     let r;
     if (t < tAnt) {
@@ -148,6 +159,43 @@ export function simulate({
     v += a * dt;
     x += v * dt;
     t += dt;
+    if (Math.abs(v) > maxV) maxV = Math.abs(v);
+
+    if (e != null) {
+      if (landed) {
+        // Resting on the floor: hold so the last squash has time to recover.
+        pts.push([Math.min(t, settleT), 1, 0]);
+        if (t >= settleT) break;
+        continue;
+      }
+      if (x >= 1 && v > 0) {
+        // Exact contact time inside this step, inserted as its own vertex so the
+        // touchdown survives simplification and timeAt(…, 1) finds it.
+        const x0 = x - v * dt;
+        const tc = t - dt + dt * clamp((1 - x0) / (x - x0), 0, 1);
+        pts.push([tc, 1, v]);
+        hits.push({ t: tc, v });
+        const air = tc - lastContact;
+        lastContact = tc;
+        const vOut = v * e;
+        if (hits.length > rebounds || vOut < 0.04 * maxV) {
+          landed = true;
+          x = 1; v = 0;
+          settleT = tc + clamp(0.6 * air, 0.06, 0.14);
+          continue;
+        }
+        x = 1 - (x - 1) * e;
+        v = -vOut;
+      }
+      pts.push([t, x, v]);
+      // No overshoot means no contact: it eases onto the floor like a plain spring.
+      if (!hits.length && t > tAnt + Tr * 0.5 && Math.abs(x - 1) < 0.006 && Math.abs(v) < 0.15) {
+        settleT = t;
+        break;
+      }
+      continue;
+    }
+
     pts.push([t, x, v]);
 
     if (!passedTarget && x >= 1) passedTarget = true;
@@ -168,8 +216,7 @@ export function simulate({
   }
   if (settleT < 0) settleT = t;
 
-  const e = floorOf(floor);
-  if (e != null) return floored(pts, settleT, e, stretch, squash);
+  if (e != null) return floored(pts, hits, settleT, stretch, squash);
 
   const posPts = pts.map(([tt, xx]) => [tt / settleT, xx]);
   posPts[posPts.length - 1] = [1, 1];
@@ -226,53 +273,33 @@ function contactPulse(contacts) {
 }
 
 /**
- * Spring output against a floor. The raw simulation still runs through the target;
- * here the part past it is mirrored back (scaled by restitution e), so overshoot reads
- * as a rebound off the surface. Every crossing of the target is a contact: the first
- * is the hit, the next is the rebound coming back down.
+ * Spring output against a floor. simulate() has already resolved the collisions, so
+ * the positions are used as they are; this builds the deform track. Stretch follows
+ * speed in flight, and each contact gets a squash pulse scaled by its impact speed.
  */
-function floored(pts, settleT, e, stretch, squash) {
+function floored(pts, hits, settleT, stretch, squash) {
   const N = pts.length;
-  const reflect = (xx) => (xx > 1 ? 1 - (xx - 1) * e : xx);
   const maxV = Math.max(...pts.map((p) => Math.abs(p[2])), 1e-6);
 
-  // Reflected positions, with an exact [t, 1] vertex inserted at every crossing so the
-  // touchdown survives simplification and timeAt(…, 1) finds it.
-  const pos = [[0, reflect(pts[0][1])]];
-  const cross = [0];            // normalized times: start, each contact, end
-  const hit = [];               // speed at each contact
-  for (let i = 1; i < N; i++) {
-    const [t0, x0] = pts[i - 1], [t1, x1, v1] = pts[i];
-    const a = x0 - 1, b = x1 - 1;
-    // A contact only counts if it lands with some speed (ignores the settle jitter).
-    if (((a < 0 && b >= 0) || (a > 0 && b <= 0)) && Math.abs(v1) / maxV > 0.04) {
-      const tc = (t0 + (t1 - t0) * (a / (a - b))) / settleT;
-      pos.push([tc, 1]);
-      cross.push(tc);
-      hit.push(Math.abs(v1));
-    }
-    pos.push([t1 / settleT, reflect(x1)]);
-  }
-  pos[pos.length - 1] = [1, 1];
-  cross.push(1);
+  const pos = pts.map(([tt, xx]) => [tt / settleT, xx]);
+  pos[N - 1] = [1, 1];
 
-  const contacts = [];
-  for (let j = 1; j < cross.length - 1; j++) {
-    const t = cross[j];
-    const prev = t - cross[j - 1];
-    const next = cross[j + 1] - t;
-    contacts.push({
+  // Normalized times: start, each contact, end. A pulse's half-width follows the
+  // neighbouring airborne segments, so quick late rebounds get quick squashes.
+  const cross = [0, ...hits.map((h) => h.t / settleT), 1];
+  const contacts = hits.map((h, j) => {
+    const t = cross[j + 1];
+    return {
       t,
-      w: clamp(0.35 * Math.min(prev, next), 0.012, 0.06),
-      // Reflected speeds are scaled by e, so later landings hit softer.
-      k: (hit[j - 1] / maxV) * (j > 1 ? e : 1),
-    });
-  }
+      w: clamp(0.35 * Math.min(t - cross[j], cross[j + 2] - t), 0.012, 0.06),
+      k: Math.abs(h.v) / maxV,
+    };
+  });
   const pulse = contactPulse(contacts);
 
-  const deform = pts.map(([tt, xx, vv]) => {
+  const deform = pts.map(([tt, , vv]) => {
     const t = tt / settleT;
-    const speedN = (Math.abs(vv) / maxV) * (xx > 1 ? e : 1);
+    const speedN = Math.abs(vv) / maxV;
     const [cb, k] = pulse(t);
     const d = 1
       + (stretch * STRETCH_K) * speedN * (1 - cb)   // stretch in flight, yielding at contact
@@ -1023,25 +1050,42 @@ function pathAt(pd, dist) {
 
 const translateTo = ([x, y]) => `translate3d(${round(x, 2)}px,${round(y, 2)}px,0px)`;
 
+/** Piecewise-linear read of a [t, v] curve at normalized time t (exact at vertices). */
+function sampleAt(pts, t) {
+  const n = pts.length;
+  if (t <= pts[0][0]) return pts[0][1];
+  if (t >= pts[n - 1][0]) return pts[n - 1][1];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid][0] <= t) lo = mid; else hi = mid; }
+  const [t0, v0] = pts[lo], [t1, v1] = pts[hi];
+  return t1 > t0 ? v0 + (v1 - v0) * ((t - t0) / (t1 - t0)) : v1;
+}
+
 /**
- * Samples the curve LUT into keyframes that walk an element along a polyline of
- * translate waypoints (arc-length parameterized). Optional squash orients on the given axis.
+ * Keyframe offsets for a baked curve: a uniform grid, plus every vertex of the position
+ * track (and of the deform track when squash rides along). A uniform grid alone cuts the
+ * corner at a floor contact, so the element turns round short of the surface, and it can
+ * step straight over a squash pulse that is only a few percent of the run wide.
+ */
+function bakeOffsets(c, withDeform, grid) {
+  const s = new Set();
+  for (let i = 0; i < grid; i++) s.add(round(i / (grid - 1), 5));
+  for (const [t] of c.points) s.add(round(clamp(t, 0, 1), 5));
+  if (withDeform) for (const [t] of c.deformPoints) s.add(round(clamp(t, 0, 1), 5));
+  return [...s].sort((a, b) => a - b);
+}
+
+/**
+ * Bakes keyframes that walk an element along a polyline of translate waypoints
+ * (arc-length parameterized). Optional squash orients on the given axis.
  */
 function pathFrames(path, c, axis, keepVolume) {
   const pd = pathDescriptor(path);
-  const SAMPLES = 40, { lut, deformLut } = c, frames = [];
-  for (let s = 0; s < SAMPLES; s++) {
-    const p = s / (SAMPLES - 1);
-    const li = p * (LUT_N - 1);
-    let i0 = li | 0; if (i0 > LUT_N - 2) i0 = LUT_N - 2;
-    const frac = li - i0;
-    const v = lut[i0] + (lut[i0 + 1] - lut[i0]) * frac;
-    let s2 = translateTo(pathAt(pd, v * pd.total));
-    if (axis) {
-      const d = deformLut[i0] + (deformLut[i0 + 1] - deformLut[i0]) * frac;
-      s2 += ` scale(${deformScale(axis, d, keepVolume)})`;
-    }
-    frames.push({ offset: p === 1 ? 1 : round(p, 4), transform: s2 });
+  const frames = [];
+  for (const p of bakeOffsets(c, !!axis, 40)) {
+    let s2 = translateTo(pathAt(pd, sampleAt(c.points, p) * pd.total));
+    if (axis) s2 += ` scale(${deformScale(axis, sampleAt(c.deformPoints, p), keepVolume)})`;
+    frames.push({ offset: p, transform: s2 });
   }
   return frames;
 }
@@ -1056,20 +1100,16 @@ function richFrames(from, to, props, c, axis, keepVolume) {
   const propComp = props
     ? Object.entries(props).map(([name, [a, b]]) => ({ key: kebabToCamel(name), ...compile(String(a), String(b)) }))
     : [];
-  const { lut, deformLut } = c, S = 30, frames = [];
+  const frames = [];
 
-  for (let i = 0; i < S; i++) {
-    const p = i / (S - 1);
-    const li = p * (LUT_N - 1);
-    let i0 = li | 0; if (i0 > LUT_N - 2) i0 = LUT_N - 2;
-    const frac = li - i0;
-    const v = lut[i0] + (lut[i0 + 1] - lut[i0]) * frac;
-    const frame = { offset: p === 1 ? 1 : round(p, 4) };
+  for (const p of bakeOffsets(c, !!(t && axis), 30)) {
+    const v = sampleAt(c.points, p);
+    const frame = { offset: p };
 
     if (t) {
       let s = t.lits[0];
       for (let j = 0; j < t.from.length; j++) s += round(t.from[j] + t.delta[j] * v, 3) + t.lits[j + 1];
-      if (axis) { const d = deformLut[i0] + (deformLut[i0 + 1] - deformLut[i0]) * frac; s += ` scale(${deformScale(axis, d, keepVolume)})`; }
+      if (axis) s += ` scale(${deformScale(axis, sampleAt(c.deformPoints, p), keepVolume)})`;
       frame.transform = s;
     }
     for (const pc of propComp) {
