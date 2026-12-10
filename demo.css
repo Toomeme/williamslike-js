@@ -203,33 +203,61 @@ input[type=range]::-moz-range-thumb {
 
 /* ---- Section: Configurator & Bench ---- */
 
-.grid {
+/* 7 / 5 split: tuning on the left, the stage it drives on the right. The stage is
+   sticky, so it stays in view while you work the sliders and read the scope. */
+
+.bench {
     display: grid;
-    grid-template-columns: 1.15fr .85fr;
-    gap: 0;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
     border: var(--rule);
-    border-top: none;
     background: var(--paper);
 }
 
-@media(max-width:860px) {
-    .grid {
-        grid-template-columns: 1fr;
-    }
+.bench-main {
+    min-width: 0;
+    border-right: var(--rule);
+}
+
+.bench-main > .console {
+    border: none;
+    border-bottom: var(--rule);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 22px;
+    padding: 16px 20px;
+}
+
+.bench-main > .bar {
+    border: none;
+    border-bottom: var(--rule);
+    background: transparent;
+}
+
+.bench-out {
+    position: sticky;
+    top: 12px;
+    min-width: 0;
+    padding: 20px;
+}
+
+.bench-out .stage {
+    border: var(--rule);
 }
 
 .panel {
     padding: 20px;
 }
 
-.panel+.panel {
-    border-left: var(--rule);
-}
-
-@media(max-width:860px) {
-    .panel+.panel {
-        border-left: none;
-        border-top: var(--rule);
+@media (max-width: 860px) {
+    .bench {
+        grid-template-columns: 1fr;
+    }
+    .bench-main {
+        border-right: none;
+        border-bottom: var(--rule);
+    }
+    .bench-out {
+        position: static;
     }
 }
 
@@ -376,7 +404,6 @@ input[type=range]::-moz-range-thumb {
 .stage {
     background: #fff;
     border: var(--rule);
-    border-top: none;
     min-height: 220px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);

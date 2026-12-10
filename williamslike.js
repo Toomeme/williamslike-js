@@ -287,12 +287,16 @@ function floored(pts, hits, settleT, stretch, squash) {
   // Normalized times: start, each contact, end. A pulse's half-width follows the
   // neighbouring airborne segments, so quick late rebounds get quick squashes.
   const cross = [0, ...hits.map((h) => h.t / settleT), 1];
+  // Impacts are rated against the hardest hit (the first), not the top flight speed:
+  // damping has the element slowing slightly before it lands, which would otherwise
+  // undersize every squash.
+  const maxHit = Math.max(...hits.map((h) => Math.abs(h.v)), 1e-6);
   const contacts = hits.map((h, j) => {
     const t = cross[j + 1];
     return {
       t,
       w: clamp(0.35 * Math.min(t - cross[j], cross[j + 2] - t), 0.012, 0.06),
-      k: Math.abs(h.v) / maxV,
+      k: Math.abs(h.v) / maxHit,
     };
   });
   const pulse = contactPulse(contacts);
@@ -707,6 +711,8 @@ const REACT_PROPS  = {
   gain:    { k: 'gain',    t: 'num'  },
   motion:  { k: 'motion',  t: 'word' },
   at:      { k: 'at',      t: 'word' },   // contact (default) | start | end
+  squash:  { k: 'squash',  t: 'num'  },   // landing squash; default: own squash, else the source's
+  stretch: { k: 'stretch', t: 'word' },   // stretch in the air: off (default) | on | 0..1
 };
 
 /**
@@ -1766,7 +1772,7 @@ function followerSampler(self, parent, dSelf, dParent, lut, duration, total) {
   };
 }
 
-function runSampler(el, sample, total, delay, c) {
+function runSampler(el, sample, total, delay, c, keys = []) {
   claim(el, new Set(['transform']));
   let finished;
   if (TIER === 3) {
@@ -1774,11 +1780,11 @@ function runSampler(el, sample, total, delay, c) {
   } else {
     const prev = owner.get(el);
     if (prev) { kill(prev); owner.delete(el); }
-    const S = clamp(Math.round(total / 16), 24, 120), frames = [];
-    for (let i = 0; i < S; i++) {
-      const p = i / (S - 1);
-      frames.push({ offset: p === 1 ? 1 : round(p, 4), transform: sample(p) });
-    }
+    // Uniform frames plus any `keys` (contact times), so short squash pulses aren't stepped over.
+    const S = clamp(Math.round(total / 16), 24, 120), offs = new Set();
+    for (let i = 0; i < S; i++) offs.add(round(i / (S - 1), 5));
+    for (const k of keys) if (k > 0 && k < 1) offs.add(round(k, 5));
+    const frames = [...offs].sort((a, b) => a - b).map((p) => ({ offset: p, transform: sample(p) }));
     finished = animateFrames(el, frames, total, delay).finished.then(() => true, () => false);
   }
   return lifecycle(el, { motion: 'follow', duration: total, delay }, delay, finished);
@@ -1865,7 +1871,18 @@ function dispatchFollowers(lead, o, duration) {
  * timing of the hop. Because the first frame is the rest pose, the reaction can wait
  * out a long delay without visibly moving.
  */
-function react(aff, r, amp, delay) {
+// The surface a reaction rests on is behind its push, opposite the motion's leading edge.
+const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+/** data-wl-react stretch: off (default) → 0, on → 1, or a 0..1 fraction of the squash. */
+function stretchAmount(v) {
+  if (v == null) return 0;
+  const s = String(v).trim().toLowerCase();
+  if (/^(on|true|yes)$/.test(s)) return 1;
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? clamp(n, 0, 1) : 0;
+}
+
+function react(aff, r, amp, delay, srcSquash = 0) {
   // Purely decorative motion: under reduced motion, bystanders stay put.
   if (prefersReduced()) return;
   const decl = resolveOptions(aff);
@@ -1875,15 +1892,69 @@ function react(aff, r, amp, delay) {
   const t = compile(pair[0], pair[1]);
   const c = curveOf({ ...decl, kind: 'spring', squash: 0 });
   const duration = Math.max(1, Math.round((decl.duration ?? c.duration) * CONFIG.timeScale));
-  const sample = (p) => {
-    const v = lutAt(c.lut, p);
-    const bump = Math.max(0, 4 * v * (1 - v));
-    let s = t.lits[0];
-    // rest value (the motion's `to`) pushed along the motion's direction (to - from)
-    for (let j = 0; j < t.from.length; j++) s += round(t.from[j] + t.delta[j] * (1 + bump), 3) + t.lits[j + 1];
-    return s;
+  // Height of the hop at time ms (from the hop leaving the ground).
+  const hop = (ms) => { const v = lutAt(c.lut, ms / duration); return Math.max(0, 4 * v * (1 - v)); };
+
+  // Squash: the reaction's own setting, else the bystander's own squash, else the source's.
+  // A weaker knock (further away) squashes less, the same way it hops lower.
+  const ss = (r.squash != null ? r.squash : (decl.squash || srcSquash)) * Math.min(1, amp);
+  const axis = ss > 0 && motion.axis ? (decl.axis || motion.axis) : null;
+
+  if (!axis) {
+    const sample = (p) => {
+      const bump = hop(p * duration);
+      let s = t.lits[0];
+      // rest value (the motion's `to`) pushed along the motion's direction (to - from)
+      for (let j = 0; j < t.from.length; j++) s += round(t.from[j] + t.delta[j] * (1 + bump), 3) + t.lits[j + 1];
+      return s;
+    };
+    runSampler(aff, sample, duration, Math.max(0, delay), c);
+    return;
+  }
+
+  // With squash the hop runs as usual, then holds on the ground long enough for the
+  // landing squash to play out. It lands when its curve first reaches the target.
+  const landMs = timeAt(c, 1, duration);
+  const total = Math.max(duration, Math.round(landMs + 140));
+  const pLand = landMs / total;
+  // Landing squash starts on contact, never in the air: a quick attack to its peak, then
+  // a smooth recovery. Secondary action stays a step below the source's own impact (0.6).
+  const W = clamp(0.7 * Math.min(pLand, 1 - pLand), 0.04, 0.14);
+  const pulse = (p) => {
+    const u = (p - pLand) / W;
+    if (u <= 0 || u >= 1) return [0, 0];
+    const x = u < 0.2 ? u / 0.2 : (1 - u) / 0.8;
+    return [x * x * (3 - 2 * x), 0.6];
   };
-  runSampler(aff, sample, duration, Math.max(0, delay), c);
+
+  // Stretch in the air is opt-in: at reaction speeds it tends to read as wobble.
+  const st = ss * stretchAmount(r.stretch);
+  const N = 200, speed = new Float32Array(N + 1);
+  let maxS = 1e-6;
+  if (st > 0) {
+    for (let i = 0; i <= N; i++) {
+      const ms = (i / N) * total;
+      speed[i] = Math.abs(hop(ms + 1) - hop(ms - 1));
+      if (speed[i] > maxS) maxS = speed[i];
+    }
+  }
+  const keepVolume = decl.preserveVolume !== false;
+  const sample = (p) => {
+    const bump = hop(p * total);
+    let s = t.lits[0];
+    for (let j = 0; j < t.from.length; j++) s += round(t.from[j] + t.delta[j] * (1 + bump), 3) + t.lits[j + 1];
+    const [cb, k] = pulse(p);
+    let sp = 0;
+    if (st > 0) { const f = p * N, i0 = Math.min(N - 1, f | 0); sp = (speed[i0] + (speed[i0 + 1] - speed[i0]) * (f - i0)) / maxS; }
+    // same scale as the engine: peak stretch ≈ 1 + 0.5·s, hardest squash ≈ 1 − 0.8·s
+    const d = p >= 1 ? 1 : clamp(1 + 0.5 * st * sp * (1 - cb) - 0.8 * ss * k * cb, 0.5, 1.8);
+    return s + ` scale(${deformScale(axis, d, keepVolume)})`;
+  };
+
+  // Squash pivots on the edge the bystander stands on, so it stays planted.
+  const edge = OPPOSITE[motion.contact];
+  if (edge) aff.style.transformOrigin = EDGE_ORIGIN[edge];
+  runSampler(aff, sample, total, Math.max(0, delay), c, [pLand]);
 }
 
 /**
@@ -1913,7 +1984,7 @@ function dispatchChoreography(sourceEl, o, duration) {
     const r = parseDecl(aff.getAttribute('data-wl-react') || '', REACT_PROPS);
     const gap = Math.max(1, siblingGap(aff, sourceEl));
     const amp = Math.pow(r.falloff != null ? r.falloff : 0.55, gap - 1) * (r.gain != null ? r.gain : 1);
-    react(aff, r, amp, (cue[r.at] ?? cue.contact) + (r.delay != null ? r.delay : 45) * (gap - 1));
+    react(aff, r, amp, (cue[r.at] ?? cue.contact) + (r.delay != null ? r.delay : 45) * (gap - 1), o.squash || 0);
   }
 }
 

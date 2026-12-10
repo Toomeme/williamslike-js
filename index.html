@@ -96,34 +96,9 @@
       <p class="sec-desc">Dial the curve in live, then copy the one-line data-wl-tune it resolves to. Anticipation, overshoot, weight, volume-preserving squash &amp; stretch, and settle: follow-through vs spring.</p>
     </header>
 
-    <div class="grid">
-      <div class="panel">
-        <div class="eyebrow"><span>Easing scope</span><span id="range">—</span></div>
-        <svg class="scope" viewBox="0 0 560 300" role="img" aria-label="Plot of the generated easing curve">
-          <rect class="band" x="0" y="0" width="560" height="60"></rect>
-          <rect class="band" x="0" y="240" width="560" height="60"></rect>
-          <g id="gridlines"></g>
-          <line class="axis" x1="0" y1="240" x2="560" y2="240"></line>
-          <line class="axis" x1="0" y1="60" x2="560" y2="60" stroke-dasharray="4 4"></line>
-          <text class="lbl" x="6" y="54">1.0 — target / scale 1x</text>
-          <text class="lbl" x="6" y="255">0.0 — origin</text>
-          <path class="ghost" id="ghost"></path>
-          <path class="trace" id="trace"></path>
-          <path class="trace-deform" id="trace-deform"></path>
-          <circle class="head" id="head" cx="0" cy="240" r="5"></circle>
-        </svg>
-        <div class="readout" id="css">…</div>
-        <div class="readout" id="decl" style="margin-top:8px;">…</div>
-        <div class="stats">
-          <span>duration <b id="s-dur">—</b></span>
-          <span>pos stops <b id="s-stops">—</b></span>
-          <span style="color:var(--deform);">deform stops <b id="s-dstops">—</b></span>
-          <span>payload <b id="s-bytes">—</b></span>
-        </div>
-      </div>
-
-      <div class="panel" style="display:flex; flex-direction:column; padding:0;">
-        <div class="console" style="border:none;">
+    <div class="bench">
+      <div class="bench-main">
+        <div class="console">
           <div class="ctrl">
             <label for="weight">Weight <output id="o-weight">0.35</output></label>
             <p class="hint">Reluctance to start moving and to stop.</p>
@@ -145,8 +120,7 @@
             <input id="squash" type="range" min="0" max="0.4" step="0.01" value="0.18">
           </div>
         </div>
-        
-        <div class="bar" style="border-left:none; border-right:none; background:transparent;">
+        <div class="bar">
           <button id="replay-stage">Replay Stage</button>
           <button id="loop-stage" aria-pressed="false">Loop</button>
           <button id="settle-toggle" aria-pressed="false" title="single: sail past once, ease home (animator's follow-through). spring: oscillate &amp; decay (physical spring).">Settle: Single</button>
@@ -158,19 +132,46 @@
             <button data-feel="sober">Sober</button>
           </div>
         </div>
+        <div class="panel">
+          <div class="eyebrow"><span>Easing scope</span><span id="range">—</span></div>
+          <svg class="scope" viewBox="0 0 560 300" role="img" aria-label="Plot of the generated easing curve">
+            <rect class="band" x="0" y="0" width="560" height="60"></rect>
+            <rect class="band" x="0" y="240" width="560" height="60"></rect>
+            <g id="gridlines"></g>
+            <line class="axis" x1="0" y1="240" x2="560" y2="240"></line>
+            <line class="axis" x1="0" y1="60" x2="560" y2="60" stroke-dasharray="4 4"></line>
+            <text class="lbl" x="6" y="54">1.0 — target / scale 1x</text>
+            <text class="lbl" x="6" y="255">0.0 — origin</text>
+            <path class="ghost" id="ghost"></path>
+            <path class="trace" id="trace"></path>
+            <path class="trace-deform" id="trace-deform"></path>
+            <circle class="head" id="head" cx="0" cy="240" r="5"></circle>
+          </svg>
+          <div class="readout" id="css">…</div>
+          <div class="readout" id="decl" style="margin-top:8px;">…</div>
+          <div class="stats">
+            <span>duration <b id="s-dur">—</b></span>
+            <span>pos stops <b id="s-stops">—</b></span>
+            <span style="color:var(--deform);">deform stops <b id="s-dstops">—</b></span>
+            <span>payload <b id="s-bytes">—</b></span>
+          </div>
+        </div>
       </div>
-    </div>
-    
-    <div class="stage" id="stage">
-      <div class="spec" data-wl="rise">rise</div>
-      <div class="spec" data-wl="pop">pop</div>
-      <div class="spec" data-wl="slide-left">slide</div>
-      <div class="spec" data-wl="drop">drop</div>
-      <div class="spec" data-wl="rise">rise</div>
-      <div class="spec" data-wl="swing">swing</div>
-      <div class="spec" data-wl="pop">pop</div>
-      <div class="spec" data-wl="fall">fall</div>
-      <div class="spec" data-wl="slide-right">slide</div>
+
+      <aside class="bench-out" aria-label="Stage">
+        <div class="eyebrow"><span>Stage</span><span>9 specimens · live</span></div>
+        <div class="stage" id="stage">
+          <div class="spec" data-wl="rise">rise</div>
+          <div class="spec" data-wl="pop">pop</div>
+          <div class="spec" data-wl="slide-left">slide</div>
+          <div class="spec" data-wl="drop">drop</div>
+          <div class="spec" data-wl="rise">rise</div>
+          <div class="spec" data-wl="swing">swing</div>
+          <div class="spec" data-wl="pop">pop</div>
+          <div class="spec" data-wl="fall">fall</div>
+          <div class="spec" data-wl="slide-right">slide</div>
+        </div>
+      </aside>
     </div>
   </section>
 

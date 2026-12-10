@@ -1,4 +1,4 @@
-# williamslike
+# williamslike.js
 
 **Character animation for the web, from one physical curve.**
 
@@ -153,7 +153,13 @@ A feel is a named set of physics settings. Four are built in, and `defineFeel()`
 <div id="hammer" data-wl="drop" data-wl-tune="floor: on"></div>
 ```
 
-`data-wl-react` also accepts `delay`, `gain`, `motion` and `at` (`contact`, `start` or `end`).
+With squash, a bystander squashes when it lands, pivoting on the edge it stands on. The amount comes from the bystander's own `squash`, or the source's if it has none, and shrinks with distance like the hop does. Stretch during the hop is off by default; turn it on with `stretch: on`, or a fraction from 0 to 1.
+
+```html
+<div data-wl="rise" data-wl-affected-by="#hammer" data-wl-react="falloff: 0.5; stretch: 0.5"></div>
+```
+
+`data-wl-react` also accepts `delay`, `gain`, `motion`, `squash`, `stretch` and `at` (`contact`, `start` or `end`).
 
 ### Paths and property tweens
 
