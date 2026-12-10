@@ -2,7 +2,7 @@
 
 **Character animation for the web, from one physical curve.**
 
-williamslike is a dependency-free JavaScript motion library built around the principles of classical character animation: anticipation, overshoot, follow-through, squash and stretch, overlapping and secondary action. Instead of a different easing for every effect, everything comes from one spring simulation, precomputed once and reused for position, deformation, colour and timing. That keeps every part of an animation in sync.
+williamslike.js is a dependency-free JavaScript motion library built around the principles of classical character animation: anticipation, overshoot, follow-through, squash and stretch, overlapping and secondary action. Instead of a different easing for every effect, everything comes from one spring simulation, precomputed once and reused for position, deformation, colour and timing. That keeps every part of an animation in sync.
 
 ```html
 <div data-wl="rise" data-wl-feel="toon">Hello</div>
@@ -30,19 +30,24 @@ The name comes from the animator Richard Williams. The bouncing-ball exercise, s
 
 ## Getting started
 
-williamslike is a single ES module with no build step and no dependencies.
+williamslike.js has no runtime dependencies and needs no build step: the source is plain ES modules that browsers load directly.
+
+**As a single file.** `npm run build` writes `dist/williamslike.js` (and a minified copy, about 15 KB gzipped). Drop it into your site:
 
 ```js
 import { register, play } from './williamslike.js';
 ```
 
-To run the demo, serve the folder over HTTP (browsers don't load ES modules from `file://`):
+**From the source.** Import `src/index.js` from a copy of the repository; the browser loads the modules it needs.
+
+### Running the demo
+
+Browsers don't load ES modules from `file://`, so the demo needs a local server:
 
 ```sh
-npx serve .        # or: python3 -m http.server
+npm install
+npm run demo       # serves on http://127.0.0.1:5173/
 ```
-
-Then open `demo.html`.
 
 ---
 
@@ -364,7 +369,7 @@ The library was tested on a production site, a university's interactive admissio
 
 ## Demo
 
-`demo.html` is a workbench for the library:
+`demo/index.html` is a workbench for the library (`npm run demo`):
 
 1. **Declarative:** attributes plus one `register()` call, with the markup shown next to each example.
 2. **Physics bench:** adjust weight, overshoot, anticipation and squash live, see the curve plotted, and copy the resulting `data-wl-tune`.
@@ -387,7 +392,39 @@ Any browser with ES2020 modules. Rendering features are detected at load, and th
 ## Project structure
 
 ```
-williamslike.js   the library (single ES module, no dependencies)
-demo.html         interactive workbench
-demo.css          workbench styles
+src/
+  index.js              public API (the package entry point)
+  engine/               pure curve maths, no DOM: simulate, bounce, simplify, curve cache
+  render/               turning curves into motion: keyframe baking, tiers, rAF loop, cleanup
+  play.js               play, stop, reset, reverse, sequence
+  choreography.js       overlapping action (followers) and secondary action (bystanders)
+  triggers.js           register() and trigger()
+  …                     options cascade, attribute parsers, motions, reduced motion, cloak, CSS export
+demo/                   interactive workbench
+test/unit/              engine tests (Vitest, Node)
+test/browser/           rendering tests (Playwright, Chromium)
+scripts/                build, dev server, bundle check
 ```
+
+---
+
+## Development
+
+Requires Node 22.13 or newer (the test and lint tools need it; `.nvmrc` pins Node 22 for `nvm use`).
+
+```sh
+npm install
+npx playwright install chromium   # once, for the browser tests
+
+npm run lint           # ESLint
+npm run test:unit      # Vitest: simulation, floor contact, parsing, curve cache …
+npm run test:browser   # Playwright: rendering in all three tiers, reactions, triggers …
+npm test               # both
+npm run build          # dist/williamslike.js + .min.js
+```
+
+The tests are split by what they need. The engine is pure functions, so it is tested in Node, fast. Anything that depends on real rendering (baked keyframes, squash as the browser draws it, IntersectionObserver triggers, reduced-motion emulation) runs in Chromium. Browser tests pause the animations and step through them on one timeline, so results don't depend on frame timing.
+
+Bugs get a regression test before the fix: the floor tests, for example, fail on the version where rebounds crept into the floor and contact squash was lost in baking.
+
+CI (`.github/workflows/ci.yml`) runs lint, both test suites and the build on every push and pull request.

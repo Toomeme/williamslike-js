@@ -1,0 +1,44 @@
+{
+  "name": "williamslike",
+  "version": "0.1.0",
+  "description": "Character animation for the web from one physical curve: anticipation, overshoot, squash and stretch, overlapping and secondary action.",
+  "type": "module",
+  "main": "./dist/williamslike.js",
+  "module": "./dist/williamslike.js",
+  "exports": {
+    ".": "./dist/williamslike.js"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "build:site": "npm run build && node scripts/build-site.js",
+    "lint": "eslint .",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "vitest run",
+    "test:browser": "playwright test",
+    "demo": "node scripts/serve.js",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
+  },
+  "keywords": [
+    "animation",
+    "motion",
+    "spring",
+    "squash-and-stretch",
+    "waapi",
+    "linear-easing"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "vitest": "^5.1.2"
+  }
+}
